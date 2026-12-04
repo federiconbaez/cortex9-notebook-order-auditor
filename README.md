@@ -94,5 +94,7 @@ casos es la explicación (`por qué`). En un notebook de 60 celdas donde la celd
   registrado o probando a ciegas, sin explicación de dataflow (el notebook 12).
 - Los candidatos cambian una sola celda de lugar; un defecto que necesita dos movimientos a la vez queda como
   `estado-oculto` o `irreproducible` si el orden registrado tampoco lo arregla.
+- Una celda que excede `--timeout` se reporta como `estado-oculto` con el motivo `Timeout`: nbaudit no
+  distingue un bucle infinito de una celda lenta; subí `--timeout` si la celda es legítimamente larga.
 - Los 20 notebooks de aceptación son sintéticos, escritos para cubrir mecanismos distintos; no son una muestra de
   notebooks reales.
