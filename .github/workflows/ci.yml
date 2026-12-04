@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: identidad y formato de commits
+        if: github.event_name == 'pull_request'
+        run: scripts/check-commits.sh "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+      - name: sin licencia ni marcadores pendientes
+        run: |
+          if ls LICENSE* NOTICE* COPYING* 2>/dev/null; then echo "::error::archivo de licencia"; exit 1; fi
+          if grep -rnE '(TODO|FIXME|XXX|unimplemented!|todo!\()' --exclude-dir=.git --exclude-dir=target --exclude-dir=.venv --exclude=ci.yml .; then echo "::error::marcador pendiente"; exit 1; fi
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: dependencias
+        run: python -m pip install -q -e ".[dev]"
+      - name: lint (ruff, formato, mypy, capas)
+        run: make lint
+      - name: tests
+        run: make test
+      - name: demo de aceptación
+        run: make demo
+      - name: instalación en un comando
+        run: pipx install . && pipx list
